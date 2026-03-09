@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Balaram Kulfi — Daily Report</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Montserrat', sans-serif; background: #431F0F; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState } = React;
+
+    const B = { red:"#993F1D", orange:"#E27F1F", dark:"#431F0F", cream:"#F6ECD9", gold:"#e7aa51" };
+    const STAGES = ["S1 - Prospect","S2 - Sampling","S3 - Pipeline","S4 - Negotiation","S5 - Closed"];
+    const DB_KEY = "bk_reports";
+
+    function getToday() { return new Date().toISOString().slice(0,10); }
+    function getTodayLabel() { return new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
+
+    function saveReport(data) {
+      const all = JSON.parse(localStorage.getItem(DB_KEY) || "[]");
+      all.push(data);
+      localStorage.setItem(DB_KEY, JSON.stringify(all));
+    }
+
+    function App() {
+      const [step, setStep] = useState("identity");
+      const [repName, setRepName] = useState("");
+      const [repType, setRepType] = useState("");
+      const [visits, setVisits] = useState("");
+      const [samplings, setSamplings] = useState("");
+      const [closed, setClosed] = useState("");
+      const [moved, setMoved] = useState([{name:"",from:"",to:""}]);
+      const [notes, setNotes] = useState("");
+      const [error, setError] = useState("");
+
+      function addMoved() { setMoved([...moved, {name:"",from:"",to:""}]); }
+      function updateMoved(i,f,v) { const m=[...moved]; m[i][f]=v; setMoved(m); }
+      function removeMoved(i) { setMoved(moved.filter((_,j)=>j!==i)); }
+
+      function submit() {
+        if (!visits) { setError("Please enter visits done."); return; }
+        saveReport({
+          date: getToday(),
+          repName, repType,
+          visits: parseInt(visits)||0,
+          samplings: parseInt(samplings)||0,
+          closedAccounts: parseInt(closed)||0,
+          movedAccounts: moved.filter(m=>m.name),
+          notes,
+          submittedAt: new Date().toISOString()
+        });
+        setStep("done");
+      }
+
+      const inp = {width:"100%",padding:"10px 14px",border:"1.5px solid #e0d5c5",borderRadius:10,fontSize:15,color:B.dark,background:"#fdfaf5",outline:"none",boxSizing:"border-box",fontFamily:"Montserrat,sans-serif"};
+      const sel = {...inp, fontSize:14};
+      const page = {minHeight:"100vh",background:`linear-gradient(135deg,${B.dark},#6B2A0E,${B.red})`,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"24px 16px 48px"};
+      const card = {background:"#fff",borderRadius:20,padding:"28px 24px",width:"100%",maxWidth:480,boxShadow:"0 24px 60px rgba(0,0,0,0.35)"};
+      const secTitle = {fontSize:14,fontWeight:700,color:B.red,marginBottom:14,textTransform:"uppercase",letterSpacing:0.5};
+      const label = {display:"block",fontSize:12,fontWeight:700,color:B.dark,marginBottom:6,textTransform:"uppercase",letterSpacing:0.5};
+      const submitBtn = {width:"100%",padding:16,background:`linear-gradient(135deg,${B.red},${B.orange})`,color:"#fff",border:"none",borderRadius:14,fontSize:16,fontWeight:700,cursor:"pointer",fontFamily:"Montserrat,sans-serif",marginTop:8};
+
+      if (step === "identity") return (
+        <div style={page}>
+          <div style={card}>
+            <div style={{textAlign:"center",marginBottom:20}}>
+              <div style={{fontSize:36,background:B.cream,borderRadius:"50%",width:72,height:72,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px"}}>🍦</div>
+              <div style={{fontFamily:"'Playfair Display',serif",fontWeight:700,fontSize:22,color:B.red,letterSpacing:2}}>BALARAM KULFI</div>
+              <div style={{fontSize:12,color:B.dark,opacity:0.6,marginTop:4,letterSpacing:1,textTransform:"uppercase"}}>Daily Sales Report</div>
+            </div>
+            <div style={{background:B.cream,color:B.dark,borderRadius:20,padding:"6px 14px",fontSize:12,fontWeight:600,display:"block",marginBottom:24,textAlign:"center"}}>{getTodayLabel()}</div>
+
+            <div style={{marginBottom:16}}>
+              <label style={label}>Your Name</label>
+              <input style={inp} placeholder="Enter your full name" value={repName} onChange={e=>setRepName(e.target.value)} />
+            </div>
+            <div style={{marginBottom:16}}>
+              <label style={label}>Your Role</label>
+              <div style={{display:"flex",gap:10}}>
+                {["existing","new"].map(t=>(
+                  <button key={t} onClick={()=>setRepType(t)} style={{flex:1,padding:"12px 8px",border:`2px solid ${repType===t?B.red:"#e0d5c5"}`,borderRadius:12,background:repType===t?B.cream:"#fdfaf5",color:repType===t?B.red:B.dark,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"Montserrat,sans-serif"}}>
+                    {t==="existing"?"🤝 Existing Accounts":"🚀 New Acquisitions"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button style={{...submitBtn,opacity:repName&&repType?1:0.4}} disabled={!repName||!repType} onClick={()=>setStep("form")}>Continue →</button>
+          </div>
+        </div>
+      );
+
+      if (step === "done") return (
+        <div style={page}>
+          <div style={card}>
+            <div style={{textAlign:"center",padding:"40px 0"}}>
+              <div style={{fontSize:64}}>✅</div>
+              <div style={{fontFamily:"'Playfair Display',serif",fontSize:24,color:B.red,fontWeight:700,marginTop:16}}>Report Submitted!</div>
+              <div style={{color:B.dark,marginTop:8,fontSize:14,opacity:0.7}}>{getTodayLabel()}</div>
+              <div style={{marginTop:24,background:B.cream,borderRadius:12,padding:"16px 20px",textAlign:"left"}}>
+                {[["Visits Done",visits],["Samplings Dropped",samplings||0],["Accounts Closed",closed||0],["Accounts Moved",moved.filter(m=>m.name).length]].map(([k,v])=>(
+                  <div key={k} style={{display:"flex",justifyContent:"space-between",padding:"8px 0",borderBottom:"1px solid #e0d0bb",fontSize:14,color:B.dark}}>
+                    <span>{k}</span><strong>{v}</strong>
+                  </div>
+                ))}
+              </div>
+              <div style={{marginTop:20,fontSize:13,color:"#999"}}>Your report has been saved. Good work today! 💪</div>
+            </div>
+          </div>
+        </div>
+      );
+
+      return (
+        <div style={page}>
+          <div style={card}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:24,paddingBottom:16,borderBottom:`2px solid ${B.cream}`}}>
+              <div>
+                <div style={{fontFamily:"'Playfair Display',serif",fontSize:18,fontWeight:700,color:B.red}}>{repName}</div>
+                <div style={{fontSize:11,color:"#999",marginTop:2}}>{repType==="existing"?"Existing Accounts":"New Acquisitions"} · {getTodayLabel()}</div>
+              </div>
+              <button style={{background:"none",border:"none",color:B.red,fontSize:13,cursor:"pointer",fontFamily:"Montserrat,sans-serif",fontWeight:600}} onClick={()=>setStep("identity")}>← Back</button>
+            </div>
+
+            {/* FIELD ACTIVITY */}
+            <div style={{marginBottom:24,paddingBottom:24,borderBottom:"1px solid #f0e8db"}}>
+              <div style={secTitle}>📍 Field Activity</div>
+              <div style={{display:"flex",gap:12}}>
+                <div style={{flex:1,marginBottom:16}}>
+                  <label style={label}>Visits Done *</label>
+                  <input style={inp} type="number" min="0" placeholder="0" value={visits} onChange={e=>setVisits(e.target.value)} />
+                </div>
+                <div style={{flex:1,marginBottom:16}}>
+                  <label style={label}>Samplings Dropped</label>
+                  <input style={inp} type="number" min="0" placeholder="0" value={samplings} onChange={e=>setSamplings(e.target.value)} />
+                </div>
+              </div>
+            </div>
+
+            {/* CLOSED */}
+            <div style={{marginBottom:24,paddingBottom:24,borderBottom:"1px solid #f0e8db"}}>
+              <div style={secTitle}>🎯 New Accounts Closed</div>
+              <div style={{marginBottom:16}}>
+                <label style={label}>Accounts closed today</label>
+                <input style={inp} type="number" min="0" placeholder="0" value={closed} onChange={e=>setClosed(e.target.value)} />
+              </div>
+            </div>
+
+            {/* MOVED STAGE */}
+            <div style={{marginBottom:24,paddingBottom:24,borderBottom:"1px solid #f0e8db"}}>
+              <div style={secTitle}>📈 Accounts Moved Stage</div>
+              <div style={{fontSize:12,color:"#888",marginBottom:12}}>Log any account that moved pipeline stage today.</div>
+              {moved.map((m,i)=>(
+                <div key={i} style={{background:B.cream,borderRadius:12,padding:"14px 14px 4px",marginBottom:10}}>
+                  <div style={{marginBottom:16}}>
+                    <label style={label}>Account Name</label>
+                    <input style={inp} placeholder="e.g. Gupta Brothers" value={m.name} onChange={e=>updateMoved(i,"name",e.target.value)} />
+                  </div>
+                  <div style={{display:"flex",gap:12}}>
+                    <div style={{flex:1,marginBottom:16}}>
+                      <label style={label}>From</label>
+                      <select style={sel} value={m.from} onChange={e=>updateMoved(i,"from",e.target.value)}>
+                        <option value="">Select</option>
+                        {STAGES.map(s=><option key={s}>{s}</option>)}
+                      </select>
+                    </div>
+                    <div style={{flex:1,marginBottom:16}}>
+                      <label style={label}>To</label>
+                      <select style={sel} value={m.to} onChange={e=>updateMoved(i,"to",e.target.value)}>
+                        <option value="">Select</option>
+                        {STAGES.map(s=><option key={s}>{s}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  {moved.length>1 && <button style={{background:"none",border:"none",color:"#c0392b",fontSize:12,cursor:"pointer",paddingBottom:10}} onClick={()=>removeMoved(i)}>Remove</button>}
+                </div>
+              ))}
+              <button style={{background:"none",border:`1.5px dashed ${B.orange}`,color:B.orange,borderRadius:10,padding:"8px 16px",fontSize:13,fontWeight:600,cursor:"pointer",width:"100%",fontFamily:"Montserrat,sans-serif"}} onClick={addMoved}>+ Add Another Account</button>
+            </div>
+
+            {/* NOTES */}
+            <div style={{marginBottom:24,paddingBottom:24,borderBottom:"1px solid #f0e8db"}}>
+              <div style={secTitle}>📝 Notes / Blockers</div>
+              <textarea style={{...inp,height:80,resize:"vertical"}} placeholder="Blockers, feedback, anything the founder should know..." value={notes} onChange={e=>setNotes(e.target.value)} />
+            </div>
+
+            {error && <div style={{background:"#fff0f0",border:"1px solid #ffcccc",color:"#c0392b",borderRadius:8,padding:"10px 14px",fontSize:13,marginBottom:12}}>{error}</div>}
+            <button style={submitBtn} onClick={submit}>Submit Daily Report ✓</button>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
